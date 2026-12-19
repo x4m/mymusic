@@ -204,6 +204,7 @@ def export_likes(client, account: str, dataset: Path, expected_count=None, playl
 def authenticate(token_env: str | None, account: str):
     try:
         from yandex_music import Client
+        from yandex_music.exceptions import DeviceAuthError
         from yandex_music.utils.request import Request
     except ImportError:
         raise ImportProblem("Install requirements-yandex.txt in a virtual environment.") from None
@@ -218,10 +219,14 @@ def authenticate(token_env: str | None, account: str):
 
     def show_code(code):
         print(f"Account alias: {account}. Choose that account on the Yandex page.", flush=True)
-        print(f"Open {code.verification_url} and enter {code.user_code}", flush=True)
+        print(f"Open {code.verification_url} and enter {code.user_code} "
+              f"within {code.expires_in} seconds.", flush=True)
 
     # Keep the access token only in this process; never print or persist it.
-    client.device_auth(on_code=show_code, device_name=f"mymusic {account}")
+    try:
+        client.device_auth(on_code=show_code, device_name=f"mymusic {account}")
+    except DeviceAuthError:
+        raise ImportProblem("Device sign-in failed. Restart the import to get a new code.") from None
     return client.init()
 
 
