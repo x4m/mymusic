@@ -47,7 +47,7 @@ def inventory(snapshots, albums=None, artists=None):
                             artists=[a["name"] for a in meta["artists"]],
                             duration_ms=meta.get("duration_ms"))
                 if artists:
-                    item["ym_artists"] = [dict(a, **artists.get(str(a.get("id")), {}))
+                    item["ym_artists"] = [dict(a, genres=artists.get(str(a.get("id")), {}).get("genres"))
                                           for a in meta["artists"]]
             if albums:
                 # The album on a saved like can differ from today's track listing.

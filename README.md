@@ -97,6 +97,33 @@ One file copied between services can appear in several collections, so
 these counts should not be used as preference weights. Keep notes outside
 the generated files and refer to a specific Git revision when using pair numbers.
 
+## Audio similarity experiment
+
+The [research review and evaluation design](docs/music-recommendation-research.md)
+explain the difference between acoustic similarity, replay and discovery.
+The optional experiment needs local files, NumPy and an FFmpeg executable.
+It was tested on Python 3.14. Run the local importer first.
+
+```sh
+.venv/bin/python -m pip install -r requirements-audio.txt
+.venv/bin/python tools/acoustic.py /path/to/music --workers 4
+.venv/bin/python tools/audio_similarity.py
+```
+
+Only local files matching imported hashes are decoded. The cache in
+`.staging/acoustic-v1.jsonl` holds aggregate descriptors only. Reruns
+reuse it and retry skipped files. `acoustic.jsonl` contains one normalized
+24-dimensional vector per analyzed file. Refit the entire index together.
+Coordinates from different snapshots may have different axes. The report
+`acoustic.md` compares the original space, PCA and random retrieval on
+artist-disjoint folds and proposes a small listening test. No streaming
+service credentials or external inference service are used.
+
+For rough disk sizing, update the Yandex artist counters with
+`tools/enrich_yandex.py --kind artists --refresh`, rebuild the inventory
+and run `tools/capacity.py`. The output is `capacity.md`. Catalog counters
+may include shared credits, duplicates and multiple editions.
+
 ## Storage
 
 Keep the data in a separate private Git repository. The default destination

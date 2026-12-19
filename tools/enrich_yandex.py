@@ -30,6 +30,9 @@ def details(kind, obj):
                     original_release_year=obj.original_release_year or None)
     else:
         data["genres"] = sorted(set(obj.genres or []))
+        if counts := getattr(obj, "counts", None):
+            data["counts"] = {k: getattr(counts, k, None)
+                              for k in ("tracks", "direct_albums", "also_tracks", "also_albums")}
     return data
 
 
@@ -76,6 +79,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", type=Path, default=Path(__file__).resolve().parents[2] / "mymusic-data")
     parser.add_argument("--refresh", action="store_true")
+    parser.add_argument("--kind", choices=("albums", "artists"), help="Limit requests to a single index")
     args = parser.parse_args()
     root = args.dataset.resolve()
     if root.is_relative_to(Path(__file__).resolve().parents[1]):
@@ -83,7 +87,7 @@ def main():
     from yandex_music import Client
     client = Client()
     for kind, ids in source_ids(root).items():
-        if ids:
+        if ids and args.kind in (None, kind):
             collect(root, client, kind, ids, args.refresh)
 
 
