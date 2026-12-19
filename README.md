@@ -2,7 +2,7 @@
 
 A personal music collection and taste notebook, stored in Git.
 
-Import Yandex Music likes and a saved VK Music page into a Git collection.
+Import Yandex Music likes, a saved VK Music page and local file metadata.
 Keep account history, unavailable entries and possible matches. The tools
 read metadata only and leave the remote libraries unchanged.
 
@@ -59,6 +59,43 @@ the default alias. Regenerating the inventory replaces these reports.
   does not search the full Yandex catalog.
 
 No inferred match joins two recordings. Store any manual decisions separately.
+
+## Local files and metadata
+
+Start with a directory of downloaded files. The read-only scanner uses
+Mutagen to read common tags and container duration. It hashes the file
+bytes locally, so it needs the contents to be available on disk.
+
+```sh
+.venv/bin/python -m pip install -r requirements-local.txt
+.venv/bin/python tools/import_local.py /path/to/music
+.venv/bin/python tools/enrich_yandex.py
+.venv/bin/python tools/inventory.py
+```
+
+The local snapshot is `sources/local/ipod.jsonl`. A `local:` ID is the
+SHA-256 of the entire file. Byte-for-byte copies share an entry and a
+count. Retagging or transcoding changes the ID. No audio, paths, artwork,
+lyrics or comments are exported. The scanner skips hidden files, symlinks,
+cloud placeholders it can detect, and recently modified files. Check its
+`pending` and `unreadable` counts and rerun after downloads finish.
+Use `--allow-removal` only for intentional replacements or removals.
+
+The optional Yandex step requests public release and artist details from
+Yandex using numeric IDs already in the Yandex snapshots. It sends no
+local or VK tags. Reruns reuse the JSONL indexes under `metadata/` unless
+given `--refresh`. Inventory joins these fields offline. Each
+`ym_releases` entry distinguishes the album in saved likes (`saved`) from
+one in the track metadata (`listed`). A release year belongs to an edition.
+Artist genres in `ym_artists` stay separate from release genres.
+
+The generated `comparison.md` counts shared artist names, different
+titles and possible repeats. It includes a stricter comparison and a
+small sample of same-artist pairs for free-text notes. Legacy Cyrillic
+decoding is a search suggestion. The snapshot keeps the imported tags.
+One file copied between services can appear in several collections, so
+these counts should not be used as preference weights. Keep notes outside
+the generated files and refer to a specific Git revision when using pair numbers.
 
 ## Storage
 
