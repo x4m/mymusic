@@ -1,0 +1,2 @@
+# Community SDK. Device Flow support is checked at runtime.
+yandex-music==3.2.3

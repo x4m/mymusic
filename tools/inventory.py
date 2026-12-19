@@ -1,0 +1,119 @@
+"""Compare Yandex likes snapshots, keeping provider identities and source positions."""
+
+import argparse
+from collections import defaultdict
+from itertools import combinations
+import json
+import os
+from pathlib import Path
+import tempfile
+import unicodedata
+
+
+def normalize(value):
+    return " ".join(unicodedata.normalize("NFKC", value or "").casefold().split())
+
+
+def signature(item):
+    artists = tuple(sorted(normalize(a) for a in item["artists"]))
+    title = normalize(item["title"])
+    if artists and all(artists) and title:
+        return (artists, title, normalize(item.get("version")))
+    return None
+
+
+def inventory(snapshots):
+    by_id = {}
+    accounts = {}
+    owners = set()
+    pending = []
+    for doc in snapshots:
+        alias = doc["account_alias"]
+        if doc["provider"] != "yandex_music" or doc["track_count"] != len(doc["tracks"]):
+            raise ValueError(f"{alias}: unexpected provider or count")
+        if alias in accounts or doc["account_key"] in owners:
+            raise ValueError(f"{alias}: duplicate account or alias")
+        owners.add(doc["account_key"])
+        if doc.get("access") != "owner" or not doc["list_complete"]:
+            pending.append(alias)
+        ids = accounts[alias] = set()
+        for n, row in enumerate(doc["tracks"]):
+            key, meta = row["track_id"], row["metadata"]
+            if not key or row["position"] != n or (meta and meta["track_id"] != key):
+                raise ValueError(f"{alias}: inconsistent item at position {n}")
+            ids.add(key)
+            item = by_id.setdefault(key, {"id": f"ym:{key}", "sources": []})
+            item["sources"].append({
+                "account": alias, "position": n, "liked_at": row["liked_at"],
+                "album_id": row["album_id"], "available": meta.get("available") if meta else None,
+            })
+            if meta and "title" not in item:
+                item.update(title=meta["title"], version=meta.get("version"),
+                            artists=[a["name"] for a in meta["artists"]],
+                            duration_ms=meta.get("duration_ms"))
+
+    candidates = defaultdict(list)
+    for item in sorted(by_id.values(), key=lambda row: row["id"]):
+        if "title" in item:
+            sig = signature(item)
+            if sig:
+                candidates[sig].append(item["id"])
+    review = [group for group in candidates.values() if len(group) > 1]
+    summary = {
+        "distinct_track_ids": len(by_id),
+        "unverified_accounts": sorted(pending),
+        "accounts": {},
+        "intersections": [],
+        "missing_metadata": [],
+        "unavailable_everywhere": [],
+        "candidate_groups": review,
+    }
+    for doc in snapshots:
+        alias = doc["account_alias"]
+        others = set().union(*(ids for a, ids in accounts.items() if a != alias))
+        summary["accounts"][alias] = {
+            "likes": doc["track_count"],
+            "distinct": len(accounts[alias]),
+            "exclusive": len(accounts[alias] - others),
+            "unavailable": sum((r["metadata"] or {}).get("available") is False
+                               for r in doc["tracks"]),
+            "missing_metadata": sum(r["metadata"] is None for r in doc["tracks"]),
+        }
+    for a, b in combinations(sorted(accounts), 2):
+        summary["intersections"].append({"accounts": [a, b], "count": len(accounts[a] & accounts[b])})
+    for item in by_id.values():
+        if "title" not in item:
+            summary["missing_metadata"].append(item["id"])
+        if all(src["available"] is False for src in item["sources"]):
+            summary["unavailable_everywhere"].append(item["id"])
+    return [by_id[k] for k in sorted(by_id)], summary
+
+
+def save(path, text):
+    if path.exists() and path.read_text(encoding="utf-8") == text:
+        return
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as out:
+        out.write(text)
+    os.replace(out.name, path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", type=Path, default=Path(__file__).resolve().parents[2] / "mymusic-data")
+    root = parser.parse_args().dataset.resolve()
+    if root.is_relative_to(Path(__file__).resolve().parents[1]):
+        parser.error("Keep the dataset outside the software repository.")
+    inputs = sorted((root / "sources" / "yandex").glob("*.json"))
+    if not inputs:
+        parser.error("No Yandex snapshots found")
+    catalog, report = inventory([json.loads(f.read_text(encoding="utf-8")) for f in inputs])
+    save(root / "catalog.jsonl", "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n"
+                                        for row in catalog))
+    save(root / "inventory.json", json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
+    for field in ("candidate_groups", "missing_metadata", "unavailable_everywhere"):
+        report[field] = len(report[field])
+    print(json.dumps(report))
+
+
+if __name__ == "__main__":
+    main()

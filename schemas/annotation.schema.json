@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Original personal music annotation",
+  "description": "A human-authored comment or revision. Derived labels are stored separately.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "annotation_id", "recording_id", "authored_at", "text", "origin"],
+  "properties": {
+    "schema_version": {"const": "0.1"},
+    "annotation_id": {"type": "string", "minLength": 1},
+    "recording_id": {"type": "string", "minLength": 1},
+    "authored_at": {"type": "string", "format": "date-time"},
+    "text": {"type": "string", "minLength": 1},
+    "origin": {"const": "human_authored"},
+    "contexts": {
+      "description": "Optional contexts explicitly supplied by the author, not inferred.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "supersedes": {"type": "string", "minLength": 1}
+  }
+}
