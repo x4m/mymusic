@@ -22,7 +22,7 @@ Implementation implication: run a small authorized access experiment before prom
 
 ## VK, local files, and original recordings
 
-VK import is deferred pending verification of an authorized export/access path. No assumption is made that an arbitrary application token can access the full audio list. YouTube is deferred.
+The VK importer reads a user-saved HTML file offline. Its scope is the audio rows present in the file. The website may render fewer rows than the service holds. Keep the original file outside Git. YouTube is deferred.
 
 Local file indexing does not require catalog membership. Record known provenance separately from the ability to identify/play a file. Torrent distribution is a transport mechanism; permissions depend on the material and its license. Original recordings may still contain third-party compositions or performances, so recording something does not automatically grant every redistribution right.
 

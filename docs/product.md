@@ -7,7 +7,7 @@ The README describes the currently implemented features. This document outlines 
 - Git is the durable source of truth for the personal collection and authored feedback.
 - Yandex Music is a player and a recommendation algorithm, with several source accounts.
 - Spotify is another player/catalog/recommendation system, initially used for exploration.
-- VK is another collection to import after its access method is established.
+- VK contributes saved tracks from an offline My Tracks HTML export.
 - Local and original recordings are first-class entries, even without catalog matches.
 
 Two distinct activities should remain visible: exploring what exists in music and listening to already-loved music. A track can be useful for one without being useful for the other.
@@ -16,7 +16,7 @@ Two distinct activities should remain visible: exploring what exists in music an
 
 Start with read-only metadata imports into the Git dataset. Preserve one observation per source/account and retain unmatched or unavailable items. The first deliverable is an inventory of counts, intersections, candidate duplicates, and entries needing review. There is no need to change the music services before that inventory exists.
 
-Read the likes list for each account with the Yandex community client. For VK, first inspect the actual music section of the account's data export or an authorized signed-in view; do not promise a full audio API before testing access. Avoid requesting unrelated messages/photos from an account archive.
+Read the likes list for each account with the Yandex community client. Import VK music rows from the saved page and retain disabled entries. Review cross-service matches before acting on them.
 
 A conversation with ChatGPT can help interpret eligible musical data and authored comments. The first milestone does not require a separate local model or an LLM API inside the application. Keep provider data eligible for analysis separate from data restricted to transfer/display.
 
@@ -64,7 +64,7 @@ These are planning estimates for one developer after access is available, not de
 | Free-text annotation prototype with Git export | A few focused days | Whether the labeling workflow is useful |
 | Personal Yandex/Spotify transfer MVP | About 1–2 focused weeks | Authentication, matching quality, and current access/terms |
 | Reliable recurring multi-account workflow | Several additional weeks | Partial failures, provenance, conflicts, and service changes |
-| VK import | Estimate after an access spike | Available authorized export/API path |
+| VK import | Offline HTML reader implemented | Markup changes and incomplete page saves |
 
 The design seed in this repository is not any of these completed milestones.
 

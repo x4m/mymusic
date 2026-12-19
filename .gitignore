@@ -2,6 +2,8 @@
 /data/
 /media/
 /exports/
+vk_music*.html
+vk_music*_files/
 /cache/
 /.env
 /.env.*

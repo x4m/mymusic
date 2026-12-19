@@ -2,10 +2,9 @@
 
 A personal music collection and taste notebook, stored in Git.
 
-The exporter reads Yandex Music likes, preserves unavailable entries and
-keeps one snapshot per account. Compare the snapshots by track ID before
-reviewing possible duplicates. Service writes and playback are outside the
-current implementation.
+Import Yandex Music likes and a saved VK Music page into a Git collection.
+Keep account history, unavailable entries and possible matches. The tools
+read metadata only and leave the remote libraries unchanged.
 
 ## Getting started
 
@@ -29,6 +28,39 @@ report counts distinct Yandex track IDs, intersections and exclusive items.
 It flags public previews in `unverified_accounts`. Entries with different IDs
 but the same normalized artist names, title and version appear in
 `candidate_groups` for review. They stay separate in the catalog.
+
+## VK Music
+
+Save your loaded My Tracks page as UTF-8 HTML outside the repository. The
+offline reader uses the Python standard library. If you know the expected
+number of saved rows, add `--expected-count N` to the import command.
+
+```sh
+python3 tools/import_vk.py ~/Documents/vk_music.html --account vk-1
+python3 tools/inventory.py
+```
+
+The importer reads the music cells in order. It retains disabled entries
+with missing duration and discards links, scripts, artwork and profile
+details. VK identifiers include an owner component, so keep them private.
+The page can contain only part of a library. A row count verifies the saved
+file's contents. Its coverage of the live account remains unknown.
+
+The catalog keeps `vk:` and `ym:` IDs separate. A VK entry means that
+the track was in the saved list. The comparison uses the imported Yandex
+likes only. Review `review/vk-1.md` and `review/vk-1-unmatched.md` for
+the default alias. Regenerating the inventory replaces these reports.
+
+- `likely` requires one candidate, matching normalized artists, title and
+  version, no competing exact VK fields, and durations within three seconds.
+- `review` covers ties, different durations, unavailable timing, variant
+  credits, similar names and possible version differences.
+- `unmatched` means the current rules found no candidate. The importer
+  does not search the full Yandex catalog.
+
+No inferred match joins two recordings. Store any manual decisions separately.
+
+## Storage
 
 Keep the data in a separate private Git repository. The default destination
 is `../mymusic-data`. Only normalized metadata and independently authored

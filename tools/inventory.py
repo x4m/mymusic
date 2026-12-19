@@ -1,4 +1,4 @@
-"""Compare Yandex likes snapshots, keeping provider identities and source positions."""
+"""Compare saved music snapshots, keeping provider identities and source positions."""
 
 import argparse
 from collections import defaultdict
@@ -7,19 +7,12 @@ import json
 import os
 from pathlib import Path
 import tempfile
-import unicodedata
-
-
-def normalize(value):
-    return " ".join(unicodedata.normalize("NFKC", value or "").casefold().split())
-
-
-def signature(item):
-    artists = tuple(sorted(normalize(a) for a in item["artists"]))
-    title = normalize(item["title"])
-    if artists and all(artists) and title:
-        return (artists, title, normalize(item.get("version")))
-    return None
+if __package__:
+    from .match_vk import add_vk, signature
+    from .review import pages
+else:
+    from match_vk import add_vk, signature
+    from review import pages
 
 
 def inventory(snapshots):
@@ -104,9 +97,18 @@ def main():
     if root.is_relative_to(Path(__file__).resolve().parents[1]):
         parser.error("Keep the dataset outside the software repository.")
     inputs = sorted((root / "sources" / "yandex").glob("*.json"))
-    if not inputs:
-        parser.error("No Yandex snapshots found")
+    vk_inputs = sorted((root / "sources" / "vk").glob("*.json"))
+    if not inputs and not vk_inputs:
+        parser.error("No snapshots found")
     catalog, report = inventory([json.loads(f.read_text(encoding="utf-8")) for f in inputs])
+    if vk_inputs:
+        snapshots = [json.loads(f.read_text(encoding="utf-8")) for f in vk_inputs]
+        add_vk(snapshots, catalog, report)
+        indexed = {row["id"]: row for row in catalog}
+        (root / "review").mkdir(exist_ok=True)
+        for doc in snapshots:
+            for name, body in pages(doc, indexed).items():
+                save(root / "review" / name, body)
     save(root / "catalog.jsonl", "".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n"
                                         for row in catalog))
     save(root / "inventory.json", json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
