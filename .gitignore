@@ -22,6 +22,9 @@ vk_music*_files/
 *.alac
 *.p12
 *.pem
+*.torrent
+*.key
+web-login
 *token*.json
 *credentials*.json
 .DS_Store

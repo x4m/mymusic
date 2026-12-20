@@ -4,7 +4,7 @@ A personal music collection and taste notebook, stored in Git.
 
 Import Yandex Music likes, a saved VK Music page and local file metadata.
 Keep account history, unavailable entries and possible matches. The tools
-read metadata only and leave the remote libraries unchanged.
+for importing metadata leave the remote libraries unchanged.
 
 ## Getting started
 
@@ -124,11 +124,30 @@ For rough disk sizing, update the Yandex artist counters with
 and run `tools/capacity.py`. The output is `capacity.md`. Catalog counters
 may include shared credits, duplicates and multiple editions.
 
+## Optional downloads
+
+To submit a local torrent to your own qBittorrent instance, use an SSH
+account with key authentication and a verified host key. The remote host
+needs Python 3 and a qBittorrent Web UI listening on a loopback HTTP port.
+Store the Web UI username and password on separate lines in a protected
+file on that host. Keep the file and torrent metadata outside Git.
+
+~~~sh
+python3 tools/upload_torrent.py --ssh-host media-box \
+  --web-host media.example.org --web-port 8080 \
+  --login-file /etc/media/web-login /path/to/recording.torrent
+~~~
+
+This sends the selected files over SSH and adds them to the remote queue.
+qBittorrent may start downloading and sharing immediately. A successful
+response confirms the request, not completion of the download. The upload
+does not add anything to your music catalog.
+
 ## Storage
 
 Keep the data in a separate private Git repository. The default destination
-is `../mymusic-data`. Only normalized metadata and independently authored
-notes belong there. Keep `.staging/`, credentials and media out of Git.
+is `../mymusic-data`. Keep collection files limited to normalized metadata
+and independently authored notes. Keep `.staging/`, credentials and media out of Git.
 
 ## Listening notes
 
