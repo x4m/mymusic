@@ -97,6 +97,30 @@ One file copied between services can appear in several collections, so
 these counts should not be used as preference weights. Keep notes outside
 the generated files and refer to a specific Git revision when using pair numbers.
 
+## Discovery batches
+
+Use the numeric IDs of several Yandex artists as starting points. For example,
+with a list of IDs already assigned to shell positional parameters:
+
+```sh
+.venv/bin/python tools/discover.py --batch 1 "$@"
+.venv/bin/python tools/create_discovery_playlist.py --batch 1 --account ym-1
+```
+
+The first tool requests public similar-artist and track metadata. It excludes
+known IDs, normalized names, common combined credits and previous batches.
+It alternates between the first ten positions and later positions when possible,
+prefers unused genre tags and selects up to one track per seed. The JSON and
+Markdown under `review/discovery-01.*` contain the selections, not audio.
+An absent name is a candidate for discovery. The listener may know it already.
+
+The second tool previews the batch offline. Add `--apply` to sign in and create
+a new private playlist. Only explicitly specified owner snapshots are allowed.
+It checks the account fingerprint, track availability, privacy and final order.
+It never changes likes or edits existing playlists. A matching playlist is
+reported as already present. A failed operation may leave an empty playlist.
+Device authorization stays in process memory.
+
 ## Audio similarity experiment
 
 The [research review and evaluation design](docs/music-recommendation-research.md)
